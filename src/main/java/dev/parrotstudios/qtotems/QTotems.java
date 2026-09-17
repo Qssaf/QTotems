@@ -32,9 +32,7 @@ public final class QTotems extends JavaPlugin {
         Objects.requireNonNull(getCommand("totems")).setExecutor(new QTotemsCommand());
         QTotemRegistry.populate();
         //dumbahh logic if some autistic guy decides to use plugMan(very unadvised)
-        getServer().getOnlinePlayers().forEach(player ->
-                QTotemRegistry.handleEquip(player, player.getInventory().getItemInOffHand()));
-        QTotemRegistry.startUp();
+        getServer().getOnlinePlayers().forEach(player -> QTotemRegistry.handleEquip(player, player.getInventory().getItemInOffHand()));
         getLogger().info("Plugin has been enabled.");
     }
 

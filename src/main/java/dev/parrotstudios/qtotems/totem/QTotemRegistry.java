@@ -2,7 +2,6 @@ package dev.parrotstudios.qtotems.totem;
 
 import dev.parrotstudios.qtotems.QTotems;
 import dev.parrotstudios.qtotems.utils.scheduler.QSchedulerManager;
-import dev.parrotstudios.qtotems.utils.scheduler.QTask;
 import io.papermc.paper.persistence.PersistentDataContainerView;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
@@ -20,11 +19,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public class QTotemRegistry {
     private static final ConcurrentHashMap<NamespacedKey, QTotem> qTotemMap = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<UUID, QTotem> activePlayerEquips = new ConcurrentHashMap<>();
-    private static QTask TASK;
-
-    public static void startUp() {
-        TASK = QSchedulerManager.getScheduler().runTimer(QTotemRegistry::checkActiveEquips, 100L, 100L);
-    }
 
     @Contract(value = " -> new", pure = true)
     public static @NonNull HashSet<QTotem> getQTotems() {
@@ -98,20 +92,6 @@ public class QTotemRegistry {
         handleEquip(player, player.getInventory().getItemInOffHand());
     }
 
-    public static void checkActiveEquips() {
-        new ArrayList<>(activePlayerEquips.keySet()).forEach(uuid -> {
-            Player player = QTotems.getInstance().getServer().getPlayer(uuid);
-            if (player == null) return;
-            ItemStack stack = player.getInventory().getItemInOffHand();
-            QTotem active = activePlayerEquips.get(uuid);
-            QTotem newTotem = getQTotem(stack);
-            if(newTotem != active) {
-                handleEquip(player, stack);
-                return;
-            }
-            QSchedulerManager.getScheduler().runAtEntity(player, () -> active.provideEquipEffects(player));
-    });
-    }
 
     public static QTotem getQTotem(String totemName) {
         return getQTotems().stream().filter(qTotem -> qTotem.getName().equalsIgnoreCase(totemName)).findFirst().orElse(null);
@@ -163,7 +143,6 @@ public class QTotemRegistry {
     }
 
     public static void handleDisable() {
-        if (TASK != null) TASK.cancel();
         qTotemMap.clear();
         new ArrayList<>(activePlayerEquips.keySet()).forEach(uuid -> {
             Player player = QTotems.getInstance().getServer().getPlayer(uuid);
@@ -172,6 +151,12 @@ public class QTotemRegistry {
     }
 
     public static void reload() {
+        getActivePlayerEquips().forEach((uuid, _) -> {
+            Player player = QTotems.getInstance().getServer().getPlayer(uuid);
+            if (player != null) {
+                clearPastEffects(player);
+            }
+        });
         qTotemMap.clear();
         populate();
         getActivePlayerEquips().forEach((uuid, _) -> {
